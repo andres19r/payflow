@@ -3,6 +3,11 @@ package com.andres19r.payflow.wallet.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
+import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
+import com.andres19r.payflow.wallet.domain.exception.InvalidWalletStatusTransitionException;
+import com.andres19r.payflow.wallet.domain.exception.WalletNotActiveException;
+
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -41,7 +46,7 @@ public class WalletTest {
     void shouldNotDebitMoreThanBalance() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.credit(new Money(new BigDecimal("100.00"), Currency.BOB));
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(InsufficientBalanceException.class, () -> {
             w1.debit(new Money(new BigDecimal("150.00"), Currency.BOB));
         });
     }
@@ -49,7 +54,7 @@ public class WalletTest {
     @Test
     void shouldNotCreditDifferentCurrencies() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(CurrencyMismatchException.class, () -> {
             w1.credit(new Money(new BigDecimal("100.00"), Currency.USD));
         });
     }
@@ -57,7 +62,7 @@ public class WalletTest {
     @Test
     void shouldNotDebitDifferentCurrencies() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(CurrencyMismatchException.class, () -> {
             w1.debit(new Money(new BigDecimal("100.00"), Currency.USD));
         });
     }
@@ -66,7 +71,7 @@ public class WalletTest {
     void shouldNotDebitIfWalletIsBlocked() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.block();
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(WalletNotActiveException.class, () -> {
             w1.debit(new Money(new BigDecimal("100.00"), Currency.BOB));
         });
     }
@@ -75,7 +80,7 @@ public class WalletTest {
     void shouldNotCreditIfWalletIsBlocked() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.block();
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(WalletNotActiveException.class, () -> {
             w1.credit(new Money(new BigDecimal("100.00"), Currency.BOB));
         });
     }
@@ -92,7 +97,7 @@ public class WalletTest {
     void shouldNotDebitIfWalletIsClosed() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.close();
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(WalletNotActiveException.class, () -> {
             w1.debit(new Money(new BigDecimal("100.00"), Currency.BOB));
         });
     }
@@ -101,7 +106,7 @@ public class WalletTest {
     void shouldNotCreditIfWalletIsClosed() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.close();
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(WalletNotActiveException.class, () -> {
             w1.credit(new Money(new BigDecimal("100.00"), Currency.BOB));
         });
     }
@@ -110,7 +115,7 @@ public class WalletTest {
     void shouldNotActivateAClosedWallet() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.close();
-        assertThrows(IllegalStateException.class, w1::activate);
+        assertThrows(InvalidWalletStatusTransitionException.class, w1::activate);
     }
 
     @Test
@@ -140,7 +145,7 @@ public class WalletTest {
     void shouldNotBlockAClosedWallet() {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         w1.close();
-        assertThrows(IllegalStateException.class, w1::block);
+        assertThrows(InvalidWalletStatusTransitionException.class, w1::block);
         assertEquals(WalletStatus.CLOSED, w1.getStatus());
     }
 

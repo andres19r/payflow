@@ -3,6 +3,9 @@ package com.andres19r.payflow.wallet.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
+import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
+
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -33,7 +36,7 @@ public class MoneyTest {
     @Test
     void shouldAllowZeroAmount() {
         Money money = new Money(BigDecimal.ZERO, Currency.BOB);
-        assertEquals(BigDecimal.ZERO, money.amount());
+        assertEquals(new BigDecimal("0.00"), money.amount());
         assertEquals(Currency.BOB, money.currency());
     }
 
@@ -60,7 +63,7 @@ public class MoneyTest {
         Money money1 = new Money(new BigDecimal("100.00"), Currency.BOB);
         Money money2 = new Money(new BigDecimal("50.00"), Currency.USD);
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(CurrencyMismatchException.class, () -> {
             money1.add(money2);
         });
     }
@@ -81,7 +84,7 @@ public class MoneyTest {
         Money money1 = new Money(new BigDecimal("100.00"), Currency.BOB);
         Money money2 = new Money(new BigDecimal("150.00"), Currency.BOB);
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(InsufficientBalanceException.class, () -> {
             money1.subtract(money2);
         });
     }

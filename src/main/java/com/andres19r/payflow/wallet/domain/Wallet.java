@@ -1,5 +1,10 @@
 package com.andres19r.payflow.wallet.domain;
 
+import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
+import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
+import com.andres19r.payflow.wallet.domain.exception.InvalidWalletStatusTransitionException;
+import com.andres19r.payflow.wallet.domain.exception.WalletNotActiveException;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
@@ -68,10 +73,10 @@ public class Wallet {
 
     public void credit(Money amount) {
         if (this.status != WalletStatus.ACTIVE) {
-            throw new IllegalStateException("Cannot credit a non-active wallet");
+            throw new WalletNotActiveException("Cannot credit a non-active wallet");
         }
         if (this.currency != amount.currency()) {
-            throw new IllegalArgumentException("Currency mismatch");
+            throw new CurrencyMismatchException("Currency mismatch");
         }
         if (amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
@@ -82,16 +87,16 @@ public class Wallet {
 
     public void debit(Money amount) {
         if (this.status != WalletStatus.ACTIVE) {
-            throw new IllegalStateException("Cannot debit a non-active wallet");
+            throw new WalletNotActiveException("Cannot debit a non-active wallet");
         }
         if (this.currency != amount.currency()) {
-            throw new IllegalArgumentException("Currency mismatch");
+            throw new CurrencyMismatchException("Currency mismatch");
         }
         if (amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
         if (this.balance.amount().compareTo(amount.amount()) < 0) {
-            throw new IllegalArgumentException("Insufficient balance");
+            throw new InsufficientBalanceException("Insufficient balance");
         }
         this.balance = this.balance.subtract(amount);
         this.updatedAt = Instant.now();
@@ -99,7 +104,7 @@ public class Wallet {
 
     public void block() {
         if (!canTransitionTo(this.status, WalletStatus.BLOCKED)) {
-            throw new IllegalStateException("Cannot block a wallet in its current state");
+            throw new InvalidWalletStatusTransitionException("Cannot block a wallet in its current state");
         }
         this.status = WalletStatus.BLOCKED;
         this.updatedAt = Instant.now();
@@ -107,7 +112,7 @@ public class Wallet {
 
     public void activate() {
         if (!canTransitionTo(this.status, WalletStatus.ACTIVE)) {
-            throw new IllegalStateException("Cannot activate a wallet in its current state");
+            throw new InvalidWalletStatusTransitionException("Cannot activate a wallet in its current state");
         }
         this.status = WalletStatus.ACTIVE;
         this.updatedAt = Instant.now();
@@ -115,7 +120,7 @@ public class Wallet {
 
     public void close() {
         if (!canTransitionTo(this.status, WalletStatus.CLOSED)) {
-            throw new IllegalStateException("Cannot close a wallet in its current state");
+            throw new InvalidWalletStatusTransitionException("Cannot close a wallet in its current state");
         }
         this.status = WalletStatus.CLOSED;
         this.updatedAt = Instant.now();
