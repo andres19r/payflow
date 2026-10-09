@@ -1,5 +1,7 @@
 package com.andres19r.payflow.wallet.domain;
 
+import com.andres19r.payflow.shared.domain.Currency;
+import com.andres19r.payflow.shared.domain.Money;
 import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
 import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
 import com.andres19r.payflow.wallet.domain.exception.InvalidWalletStatusTransitionException;
@@ -20,14 +22,14 @@ public class Wallet {
     private final Instant createdAt;
     private Instant updatedAt;
 
-    public static final Map<WalletStatus, Set<WalletStatus>> ALLOWED_STATUS_TRANSITIONS = Map.of(
+    private static final Map<WalletStatus, Set<WalletStatus>> ALLOWED_STATUS_TRANSITIONS = Map.of(
             WalletStatus.ACTIVE, Set.of(WalletStatus.BLOCKED, WalletStatus.CLOSED),
             WalletStatus.BLOCKED, Set.of(WalletStatus.ACTIVE, WalletStatus.CLOSED, WalletStatus.BLOCKED),
             WalletStatus.CLOSED, Set.of()
     );
 
-    private boolean canTransitionTo(WalletStatus current, WalletStatus newStatus) {
-        return ALLOWED_STATUS_TRANSITIONS.getOrDefault(current, Set.of()).contains(newStatus);
+    private boolean canTransitionTo(WalletStatus newStatus) {
+        return ALLOWED_STATUS_TRANSITIONS.getOrDefault(this.status, Set.of()).contains(newStatus);
     }
 
     public Wallet(UUID id, UUID customerId) {
@@ -103,7 +105,7 @@ public class Wallet {
     }
 
     public void block() {
-        if (!canTransitionTo(this.status, WalletStatus.BLOCKED)) {
+        if (!canTransitionTo(WalletStatus.BLOCKED)) {
             throw new InvalidWalletStatusTransitionException("Cannot block a wallet in its current state");
         }
         this.status = WalletStatus.BLOCKED;
@@ -111,7 +113,7 @@ public class Wallet {
     }
 
     public void activate() {
-        if (!canTransitionTo(this.status, WalletStatus.ACTIVE)) {
+        if (!canTransitionTo(WalletStatus.ACTIVE)) {
             throw new InvalidWalletStatusTransitionException("Cannot activate a wallet in its current state");
         }
         this.status = WalletStatus.ACTIVE;
@@ -119,7 +121,7 @@ public class Wallet {
     }
 
     public void close() {
-        if (!canTransitionTo(this.status, WalletStatus.CLOSED)) {
+        if (!canTransitionTo(WalletStatus.CLOSED)) {
             throw new InvalidWalletStatusTransitionException("Cannot close a wallet in its current state");
         }
         this.status = WalletStatus.CLOSED;

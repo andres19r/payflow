@@ -3,6 +3,8 @@ package com.andres19r.payflow.wallet.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.andres19r.payflow.shared.domain.Currency;
+import com.andres19r.payflow.shared.domain.Money;
 import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
 import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
 

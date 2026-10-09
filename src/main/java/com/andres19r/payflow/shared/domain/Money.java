@@ -1,4 +1,4 @@
-package com.andres19r.payflow.wallet.domain;
+package com.andres19r.payflow.shared.domain;
 
 import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
 import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
