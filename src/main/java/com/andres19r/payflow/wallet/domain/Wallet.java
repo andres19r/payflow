@@ -73,21 +73,7 @@ public class Wallet {
         return updatedAt;
     }
 
-    public void credit(Money amount) {
-        if (this.status != WalletStatus.ACTIVE) {
-            throw new WalletNotActiveException("Cannot credit a non-active wallet");
-        }
-        if (this.currency != amount.currency()) {
-            throw new CurrencyMismatchException("Currency mismatch");
-        }
-        if (amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than zero");
-        }
-        this.balance = this.balance.add(amount);
-        this.updatedAt = Instant.now();
-    }
-
-    public void debit(Money amount) {
+    public void validateDebit(Money amount) {
         if (this.status != WalletStatus.ACTIVE) {
             throw new WalletNotActiveException("Cannot debit a non-active wallet");
         }
@@ -100,6 +86,28 @@ public class Wallet {
         if (this.balance.amount().compareTo(amount.amount()) < 0) {
             throw new InsufficientBalanceException("Insufficient balance");
         }
+    }
+
+    public void validateCredit(Money amount) {
+        if (this.status != WalletStatus.ACTIVE) {
+            throw new WalletNotActiveException("Cannot credit a non-active wallet");
+        }
+        if (this.currency != amount.currency()) {
+            throw new CurrencyMismatchException("Currency mismatch");
+        }
+        if (amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
+    }
+
+    public void credit(Money amount) {
+        this.validateCredit(amount);
+        this.balance = this.balance.add(amount);
+        this.updatedAt = Instant.now();
+    }
+
+    public void debit(Money amount) {
+        this.validateDebit(amount);
         this.balance = this.balance.subtract(amount);
         this.updatedAt = Instant.now();
     }

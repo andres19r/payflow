@@ -31,6 +31,8 @@ public class TransferMoneyUseCase {
         Wallet destinationWallet = walletRepository.findById(destinationWalletId).orElseThrow(
                 () -> new WalletNotFoundException(destinationWalletId)
         );
+        sourceWallet.validateDebit(amount);
+        destinationWallet.validateCredit(amount);
 
         Transfer transfer = new Transfer(UUID.randomUUID(), sourceWalletId, destinationWalletId, amount);
         sourceWallet.debit(amount);
