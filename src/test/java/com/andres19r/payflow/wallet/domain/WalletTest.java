@@ -13,6 +13,7 @@ import com.andres19r.payflow.wallet.domain.exception.WalletNotActiveException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 public class WalletTest {
@@ -173,6 +174,178 @@ public class WalletTest {
         Wallet w1 = new Wallet(UUID.randomUUID(), UUID.randomUUID());
         assertThrows(IllegalArgumentException.class, () -> {
             w1.debit(new Money(new BigDecimal("-100.00"), Currency.BOB));
+        });
+    }
+
+    @Test
+    void shouldKeepBalanceWhenRestored() {
+        Money balance = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Wallet wallet = Wallet.restore(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                balance,
+                Currency.BOB,
+                WalletStatus.ACTIVE,
+                Instant.now(),
+                Instant.now()
+        );
+        assertEquals(balance, wallet.getBalance());
+    }
+
+    @Test
+    void shouldKeepStatusWhenRestored() {
+        Wallet wallet = Wallet.restore(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new Money(new BigDecimal("100.00"), Currency.BOB),
+                Currency.BOB,
+                WalletStatus.BLOCKED,
+                Instant.now(),
+                Instant.now()
+        );
+        assertEquals(WalletStatus.BLOCKED, wallet.getStatus());
+    }
+
+    @Test
+    void shouldKeepCreatedAtWhenRestored() {
+        Instant createdAt = Instant.now();
+        Wallet wallet = Wallet.restore(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new Money(new BigDecimal("100.00"), Currency.BOB),
+                Currency.BOB,
+                WalletStatus.BLOCKED,
+                createdAt,
+                Instant.now()
+        );
+        assertEquals(createdAt, wallet.getCreatedAt());
+    }
+
+    @Test
+    void shouldKeepUpdatedAtWhenRestored() {
+        Instant updatedAt = Instant.now().plusSeconds(60);
+        Wallet wallet = Wallet.restore(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new Money(new BigDecimal("100.00"), Currency.BOB),
+                Currency.BOB,
+                WalletStatus.BLOCKED,
+                Instant.now(),
+                updatedAt
+        );
+        assertEquals(updatedAt, wallet.getUpdatedAt());
+    }
+
+    @Test
+    void shouldRejectUpdatedAtBeforeCreatedAtWhenRestored() {
+        Instant createdAt = Instant.now();
+        Instant updatedAt = createdAt.minusSeconds(60);
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    createdAt,
+                    updatedAt
+            );
+        });
+    }
+
+    @Test
+    void shouldRejectNullValuesWhenRestored() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    null,
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    null,
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    null,
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    null,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    null,
+                    Instant.now(),
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    null,
+                    Instant.now()
+            );
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.BOB),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    null
+            );
+        });
+    }
+
+    @Test
+    void shouldRejectMismatchedBalanceCurrencyWhenRestored() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            Wallet.restore(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    new Money(new BigDecimal("100.00"), Currency.USD),
+                    Currency.BOB,
+                    WalletStatus.BLOCKED,
+                    Instant.now(),
+                    Instant.now()
+            );
         });
     }
 }

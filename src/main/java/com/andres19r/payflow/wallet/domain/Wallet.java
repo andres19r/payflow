@@ -17,9 +17,9 @@ public class Wallet {
     private final UUID id;
     private final UUID customerId;
     private Money balance;
-    private final Currency currency;
+    private Currency currency;
     private WalletStatus status;
-    private final Instant createdAt;
+    private Instant createdAt;
     private Instant updatedAt;
 
     private static final Map<WalletStatus, Set<WalletStatus>> ALLOWED_STATUS_TRANSITIONS = Map.of(
@@ -32,17 +32,46 @@ public class Wallet {
         return ALLOWED_STATUS_TRANSITIONS.getOrDefault(this.status, Set.of()).contains(newStatus);
     }
 
-    public Wallet(UUID id, UUID customerId) {
-        if (id == null || customerId == null) {
-            throw new IllegalArgumentException("id and customerId cannot be null");
-        }
+    private Wallet(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status, Instant createdAt,
+                   Instant updatedAt) {
         this.id = id;
         this.customerId = customerId;
-        this.currency = Currency.BOB;
-        this.balance = new Money(BigDecimal.ZERO, this.currency);
-        this.status = WalletStatus.ACTIVE;
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
+        this.balance = balance;
+        this.currency = currency;
+        this.status = status;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    public Wallet(UUID id, UUID customerId) {
+        this(
+                id,
+                customerId,
+                new Money(BigDecimal.ZERO, Currency.BOB),
+                Currency.BOB,
+                WalletStatus.ACTIVE,
+                Instant.now(),
+                Instant.now()
+        );
+    }
+
+    public static Wallet restore(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status,
+                                 Instant createdAt, Instant updatedAt) {
+        if (id == null) throw new IllegalArgumentException("id cannot be null");
+        if (customerId == null) throw new IllegalArgumentException("customerId cannot be null");
+        if (balance == null) throw new IllegalArgumentException("balance cannot be null");
+        if (currency == null) throw new IllegalArgumentException("currency cannot be null");
+        if (status == null) throw new IllegalArgumentException("status cannot be null");
+        if (createdAt == null) throw new IllegalArgumentException("createdAt cannot be null");
+        if (updatedAt == null) throw new IllegalArgumentException("updatedAt cannot be null");
+        if (balance.currency() != currency) {
+            throw new IllegalArgumentException("Balance currency must match wallet currency");
+        }
+        if (updatedAt.isBefore(createdAt)) {
+            throw new IllegalArgumentException("updatedAt cannot be before createdAt");
+        }
+
+        return new Wallet(id, customerId, balance, currency, status, createdAt, updatedAt);
     }
 
     public UUID getId() {
