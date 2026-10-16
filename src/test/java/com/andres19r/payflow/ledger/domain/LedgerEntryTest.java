@@ -8,6 +8,7 @@ import com.andres19r.payflow.shared.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 public class LedgerEntryTest {
@@ -76,6 +77,41 @@ public class LedgerEntryTest {
         assertThrows(IllegalArgumentException.class, () -> {
             new LedgerEntry(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LedgerEntryType.DEBIT,
                     new Money(new BigDecimal("0.0"), Currency.BOB));
+        });
+    }
+
+    @Test
+    void shouldRestoreLedgerEntryState() {
+        UUID id = UUID.randomUUID();
+        UUID walletId = UUID.randomUUID();
+        UUID transferId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.0"), Currency.BOB);
+        Instant createdAt = Instant.now();
+
+        LedgerEntry ledgerEntry =
+                LedgerEntry.restore(id, walletId, transferId, LedgerEntryType.DEBIT, amount, createdAt);
+
+        assertEquals(id, ledgerEntry.getId());
+        assertEquals(walletId, ledgerEntry.getWalletId());
+        assertEquals(transferId, ledgerEntry.getTransferId());
+        assertEquals(LedgerEntryType.DEBIT, ledgerEntry.getType());
+        assertEquals(amount, ledgerEntry.getAmount());
+        assertEquals(createdAt, ledgerEntry.getCreatedAt());
+    }
+
+    @Test
+    void shouldRejectRestoreIfCreatedNull() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            LedgerEntry.restore(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LedgerEntryType.DEBIT,
+                    new Money(new BigDecimal("100.0"), Currency.BOB), null);
+        });
+    }
+
+    @Test
+    void shouldRejectRestoreIfAmountIsZero() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            LedgerEntry.restore(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LedgerEntryType.DEBIT,
+                    new Money(BigDecimal.ZERO, Currency.BOB), Instant.now());
         });
     }
 }

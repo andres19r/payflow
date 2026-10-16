@@ -15,18 +15,37 @@ public class LedgerEntry {
     private final Instant createdAt;
 
     public LedgerEntry(UUID id, UUID walletId, UUID transferId, LedgerEntryType type, Money amount) {
-        if (id == null || walletId == null || transferId == null || type == null) {
-            throw new IllegalArgumentException("LedgerEntry parameters cannot be null");
-        }
+        this(
+                id,
+                walletId,
+                transferId,
+                type,
+                amount,
+                Instant.now()
+        );
+    }
+
+    private LedgerEntry(UUID id, UUID walletId, UUID transferId, LedgerEntryType type, Money amount,
+                        Instant createdAt) {
+        if (id == null) throw new IllegalArgumentException("id cannot be null");
+        if (walletId == null) throw new IllegalArgumentException("walletId cannot be null");
+        if (transferId == null) throw new IllegalArgumentException("transferId cannot be null");
+        if (type == null) throw new IllegalArgumentException("type cannot be null");
         if (amount == null || amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("LedgerEntry amount cannot be zero or negative");
+            throw new IllegalArgumentException("amount must be greater than zero");
         }
+        if (createdAt == null) throw new IllegalArgumentException("createdAt cannot be null");
         this.id = id;
         this.walletId = walletId;
         this.transferId = transferId;
         this.type = type;
         this.amount = amount;
-        this.createdAt = Instant.now();
+        this.createdAt = createdAt;
+    }
+
+    public static LedgerEntry restore(UUID id, UUID walletId, UUID transferId, LedgerEntryType type, Money amount,
+                                      Instant createdAt) {
+        return new LedgerEntry(id, walletId, transferId, type, amount, createdAt);
     }
 
     public UUID getId() {
