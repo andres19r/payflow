@@ -10,8 +10,12 @@ import com.andres19r.payflow.transfer.domain.TransferRepository;
 import com.andres19r.payflow.wallet.domain.Wallet;
 import com.andres19r.payflow.wallet.domain.WalletRepository;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.UUID;
 
+@Service
 public class TransferMoneyUseCase {
     private final WalletRepository walletRepository;
     private final TransferRepository transferRepository;
@@ -24,6 +28,7 @@ public class TransferMoneyUseCase {
         this.ledgerEntryRepository = ledgerEntryRepository;
     }
 
+    @Transactional
     public Transfer execute(UUID sourceWalletId, UUID destinationWalletId, Money amount) {
         Wallet sourceWallet = walletRepository.findById(sourceWalletId).orElseThrow(
                 () -> new WalletNotFoundException(sourceWalletId)
