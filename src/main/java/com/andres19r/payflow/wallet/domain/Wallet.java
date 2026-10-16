@@ -32,8 +32,20 @@ public class Wallet {
         return ALLOWED_STATUS_TRANSITIONS.getOrDefault(this.status, Set.of()).contains(newStatus);
     }
 
+    private static void validateCommonFields(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status,
+                                             Instant createdAt, Instant updatedAt) {
+        if (id == null) throw new IllegalArgumentException("id cannot be null");
+        if (customerId == null) throw new IllegalArgumentException("customerId cannot be null");
+        if (balance == null) throw new IllegalArgumentException("balance cannot be null");
+        if (currency == null) throw new IllegalArgumentException("currency cannot be null");
+        if (status == null) throw new IllegalArgumentException("status cannot be null");
+        if (createdAt == null) throw new IllegalArgumentException("createdAt cannot be null");
+        if (updatedAt == null) throw new IllegalArgumentException("updatedAt cannot be null");
+    }
+
     private Wallet(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status, Instant createdAt,
                    Instant updatedAt) {
+        validateCommonFields(id, customerId, balance, currency, status, createdAt, updatedAt);
         this.id = id;
         this.customerId = customerId;
         this.balance = balance;
@@ -57,13 +69,6 @@ public class Wallet {
 
     public static Wallet restore(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status,
                                  Instant createdAt, Instant updatedAt) {
-        if (id == null) throw new IllegalArgumentException("id cannot be null");
-        if (customerId == null) throw new IllegalArgumentException("customerId cannot be null");
-        if (balance == null) throw new IllegalArgumentException("balance cannot be null");
-        if (currency == null) throw new IllegalArgumentException("currency cannot be null");
-        if (status == null) throw new IllegalArgumentException("status cannot be null");
-        if (createdAt == null) throw new IllegalArgumentException("createdAt cannot be null");
-        if (updatedAt == null) throw new IllegalArgumentException("updatedAt cannot be null");
         if (balance.currency() != currency) {
             throw new IllegalArgumentException("Balance currency must match wallet currency");
         }
@@ -73,6 +78,7 @@ public class Wallet {
 
         return new Wallet(id, customerId, balance, currency, status, createdAt, updatedAt);
     }
+
 
     public UUID getId() {
         return id;

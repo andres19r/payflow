@@ -29,23 +29,67 @@ public class Transfer {
         return ALLOWED_STATUS_TRANSITIONS.getOrDefault(this.status, Set.of()).contains(newStatus);
     }
 
-    public Transfer(UUID id, UUID sourceWalletId, UUID destinationWalletId, Money amount) {
-        if (id == null || sourceWalletId == null || destinationWalletId == null || amount == null) {
-            throw new IllegalArgumentException("Transfer parameters cannot be null");
+    private static void validateCommonFields(UUID id, UUID sourceWalletId, UUID destinationWalletId, Money amount) {
+        if (id == null) {
+            throw new IllegalArgumentException("id cannot be null");
+        }
+        if (sourceWalletId == null) {
+            throw new IllegalArgumentException("sourceWalletId cannot be null");
+        }
+        if (destinationWalletId == null) {
+            throw new IllegalArgumentException("destinationWalletId cannot be null");
+        }
+        if (amount == null) {
+            throw new IllegalArgumentException("amount cannot be null");
         }
         if (amount.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Transfer amount must be greater than zero");
+            throw new IllegalArgumentException(
+                    "Transfer amount must be greater than zero"
+            );
         }
         if (sourceWalletId.equals(destinationWalletId)) {
-            throw new IllegalArgumentException("Source and destination wallet IDs cannot be the same");
+            throw new IllegalArgumentException(
+                    "Source and destination wallet IDs cannot be the same"
+            );
         }
+    }
+
+    private Transfer(UUID id, UUID sourceWalletId, UUID destinationWalletId, Money amount, TransferStatus status,
+                     Instant createdAt, Instant completedAt) {
+        validateCommonFields(id, sourceWalletId, destinationWalletId, amount);
         this.id = id;
         this.sourceWalletId = sourceWalletId;
         this.destinationWalletId = destinationWalletId;
         this.amount = amount;
-        this.status = TransferStatus.PENDING;
-        this.createdAt = Instant.now();
-        this.completedAt = null;
+        this.status = status;
+        this.createdAt = createdAt;
+        this.completedAt = completedAt;
+    }
+
+    public Transfer(UUID id, UUID sourceWalletId, UUID destinationWalletId, Money amount) {
+        this(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.PENDING,
+                Instant.now(),
+                null
+        );
+    }
+
+    public static Transfer restore(UUID id, UUID sourceWalletId, UUID destinationWalletId, Money amount,
+                                   TransferStatus status, Instant createdAt, Instant completedAt) {
+        if (completedAt != null && completedAt.isBefore(createdAt)) {
+            throw new IllegalArgumentException("completedAt cannot be before createdAt");
+        }
+        if ((status == TransferStatus.COMPLETED || status == TransferStatus.REVERSED) && completedAt == null) {
+            throw new IllegalArgumentException("completedAt cannot be null for completed or reversed transfers");
+        }
+        if ((status == TransferStatus.PENDING || status == TransferStatus.FAILED) && completedAt != null) {
+            throw new IllegalArgumentException("completedAt must be null for pending or failed transfers");
+        }
+        return new Transfer(id, sourceWalletId, destinationWalletId, amount, status, createdAt, completedAt);
     }
 
     public UUID getId() {

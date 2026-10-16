@@ -9,6 +9,7 @@ import com.andres19r.payflow.transfer.domain.exception.InvalidTransferStatusTran
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 public class TransferTest {
@@ -144,5 +145,129 @@ public class TransferTest {
         assertEquals(TransferStatus.COMPLETED, transfer.getStatus());
         assertThrows(InvalidTransferStatusTransitionException.class, transfer::fail);
         assertThrows(InvalidTransferStatusTransitionException.class, transfer::complete);
+    }
+
+    @Test
+    void shouldRestoreTransferState() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+        Instant completedAt = Instant.now();
+        Transfer transfer = Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.COMPLETED,
+                createdAt,
+                completedAt
+        );
+        assertEquals(id, transfer.getId());
+        assertEquals(sourceWalletId, transfer.getSourceWalletId());
+        assertEquals(destinationWalletId, transfer.getDestinationWalletId());
+        assertEquals(amount.amount(), transfer.getAmount().amount());
+        assertEquals(TransferStatus.COMPLETED, transfer.getStatus());
+        assertEquals(createdAt, transfer.getCreatedAt());
+        assertEquals(completedAt, transfer.getCompletedAt());
+    }
+
+    @Test
+    void shouldRejectCompletedTransferWithoutCompletedAt() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+
+        assertThrows(IllegalArgumentException.class, () -> Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.COMPLETED,
+                createdAt,
+                null
+        ));
+    }
+
+    @Test
+    void shouldRejectPendingTransferWithCompletedAt() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+        Instant completedAt = Instant.now();
+
+        assertThrows(IllegalArgumentException.class, () -> Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.PENDING,
+                createdAt,
+                completedAt
+        ));
+    }
+
+    @Test
+    void shouldRejectCompletedAtBeforeCreatedAt() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+        Instant completedAt = createdAt.minusSeconds(1);
+
+        assertThrows(IllegalArgumentException.class, () -> Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.COMPLETED,
+                createdAt,
+                completedAt
+        ));
+    }
+
+    @Test
+    void shouldRejectReversedTransferWithoutCompleteAt() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+
+        assertThrows(IllegalArgumentException.class, () -> Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.REVERSED,
+                createdAt,
+                null
+        ));
+    }
+
+    @Test
+    void shouldRejectFailedTransferWithCompleteAt() {
+        UUID id = UUID.randomUUID();
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+        Instant createdAt = Instant.now();
+        Instant completedAt = Instant.now();
+
+        assertThrows(IllegalArgumentException.class, () -> Transfer.restore(
+                id,
+                sourceWalletId,
+                destinationWalletId,
+                amount,
+                TransferStatus.FAILED,
+                createdAt,
+                completedAt
+        ));
     }
 }
