@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.andres19r.payflow.ledger.domain.LedgerEntryRepository;
 import com.andres19r.payflow.shared.domain.Currency;
 import com.andres19r.payflow.shared.domain.Money;
+import com.andres19r.payflow.support.PostgresIntegrationTest;
 import com.andres19r.payflow.transfer.domain.Transfer;
 import com.andres19r.payflow.transfer.domain.TransferRepository;
 import com.andres19r.payflow.transfer.domain.TransferStatus;
@@ -13,23 +14,15 @@ import com.andres19r.payflow.wallet.domain.WalletRepository;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
-@Testcontainers
-@SpringBootTest
 @Transactional
-public class JpaTransferRepositoryAdapterTest {
+public class JpaTransferRepositoryAdapterTest extends PostgresIntegrationTest {
     @MockitoBean
     private LedgerEntryRepository ledgerEntryRepository;
 
@@ -41,29 +34,6 @@ public class JpaTransferRepositoryAdapterTest {
 
     @Autowired
     private SpringDataTransferRepository springDataTransferRepository;
-
-    @Container
-    static PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17")
-                    .withDatabaseName("payflow_test")
-                    .withUsername("payflow")
-                    .withPassword("payflow");
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add(
-                "spring.datasource.url",
-                postgres::getJdbcUrl
-        );
-        registry.add(
-                "spring.datasource.username",
-                postgres::getUsername
-        );
-        registry.add(
-                "spring.datasource.password",
-                postgres::getPassword
-        );
-    }
 
     @Test
     void shouldSaveAPendingTransfer() {

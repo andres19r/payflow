@@ -7,6 +7,7 @@ import com.andres19r.payflow.ledger.infrastructure.persistence.LedgerEntryJpaEnt
 import com.andres19r.payflow.ledger.infrastructure.persistence.SpringDataLedgerEntryRepository;
 import com.andres19r.payflow.shared.domain.Currency;
 import com.andres19r.payflow.shared.domain.Money;
+import com.andres19r.payflow.support.PostgresIntegrationTest;
 import com.andres19r.payflow.transfer.domain.Transfer;
 import com.andres19r.payflow.transfer.domain.TransferStatus;
 import com.andres19r.payflow.transfer.infrastructure.persistence.SpringDataTransferRepository;
@@ -16,19 +17,11 @@ import com.andres19r.payflow.wallet.domain.WalletRepository;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
-@Testcontainers
-@SpringBootTest
-public class TransferMoneyUseCaseIntegrationTest {
+public class TransferMoneyUseCaseIntegrationTest extends PostgresIntegrationTest {
     @Autowired
     private TransferMoneyUseCase useCase;
 
@@ -41,29 +34,6 @@ public class TransferMoneyUseCaseIntegrationTest {
     @Autowired
     private SpringDataLedgerEntryRepository ledgerJpaRepository;
 
-
-    @Container
-    static PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17")
-                    .withDatabaseName("payflow_test")
-                    .withUsername("payflow")
-                    .withPassword("payflow");
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add(
-                "spring.datasource.url",
-                postgres::getJdbcUrl
-        );
-        registry.add(
-                "spring.datasource.username",
-                postgres::getUsername
-        );
-        registry.add(
-                "spring.datasource.password",
-                postgres::getPassword
-        );
-    }
 
     @Test
     void shouldCompleteTheTransferSuccessfully() {
