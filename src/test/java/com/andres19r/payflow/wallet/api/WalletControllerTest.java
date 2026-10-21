@@ -1,11 +1,14 @@
 package com.andres19r.payflow.wallet.api;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.andres19r.payflow.transfer.application.exception.WalletNotFoundException;
 import com.andres19r.payflow.wallet.application.CreateWalletUseCase;
+import com.andres19r.payflow.wallet.application.GetWalletByIdUseCase;
 import com.andres19r.payflow.wallet.domain.Wallet;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,9 @@ public class WalletControllerTest {
 
     @MockitoBean
     private CreateWalletUseCase createWalletUseCase;
+
+    @MockitoBean
+    private GetWalletByIdUseCase getWalletByIdUseCase;
 
     @Test
     void shouldCreateWallet() throws Exception {
@@ -65,5 +71,43 @@ public class WalletControllerTest {
                 )
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(createWalletUseCase);
+    }
+
+    @Test
+    void shouldReturnWalletWhenFound() throws Exception {
+        UUID walletId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+
+        Wallet wallet = new Wallet(walletId, customerId);
+
+        when(getWalletByIdUseCase.execute(walletId)).thenReturn(wallet);
+
+        mockMvc.perform(
+                        get("/api/wallets/{id}", walletId)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(walletId.toString()))
+                .andExpect(jsonPath("$.customerId").value(customerId.toString()))
+                .andExpect(jsonPath("$.balance").value(0))
+                .andExpect(jsonPath("$.currency").value("BOB"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+        verify(getWalletByIdUseCase).execute(walletId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenWalletDoesNotExist() throws Exception {
+        UUID walletId = UUID.randomUUID();
+
+        when(getWalletByIdUseCase.execute(walletId)).thenThrow(new WalletNotFoundException(walletId));
+
+        mockMvc.perform(
+                        get("/api/wallets/{id}", walletId)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Wallet not found with ID: " + walletId))
+                .andExpect(jsonPath("$.path").value("/api/wallets/" + walletId));
+        verify(getWalletByIdUseCase).execute(walletId);
     }
 }
