@@ -17,9 +17,9 @@ public class Wallet {
     private final UUID id;
     private final UUID customerId;
     private Money balance;
-    private Currency currency;
+    private final Currency currency;
     private WalletStatus status;
-    private Instant createdAt;
+    private final Instant createdAt;
     private Instant updatedAt;
 
     private static final Map<WalletStatus, Set<WalletStatus>> ALLOWED_STATUS_TRANSITIONS = Map.of(
@@ -32,7 +32,8 @@ public class Wallet {
         return ALLOWED_STATUS_TRANSITIONS.getOrDefault(this.status, Set.of()).contains(newStatus);
     }
 
-    private static void validateCommonFields(UUID id, UUID customerId, Money balance, Currency currency, WalletStatus status,
+    private static void validateCommonFields(UUID id, UUID customerId, Money balance, Currency currency,
+                                             WalletStatus status,
                                              Instant createdAt, Instant updatedAt) {
         if (id == null) throw new IllegalArgumentException("id cannot be null");
         if (customerId == null) throw new IllegalArgumentException("customerId cannot be null");
