@@ -13,6 +13,9 @@ import com.andres19r.payflow.shared.domain.Money;
 import com.andres19r.payflow.transfer.application.TransferMoneyUseCase;
 import com.andres19r.payflow.transfer.application.exception.WalletNotFoundException;
 import com.andres19r.payflow.transfer.domain.Transfer;
+import com.andres19r.payflow.wallet.domain.exception.CurrencyMismatchException;
+import com.andres19r.payflow.wallet.domain.exception.InsufficientBalanceException;
+import com.andres19r.payflow.wallet.domain.exception.WalletNotActiveException;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,6 +127,90 @@ public class TransferControllerTest {
                                 .content(objectMapper.writeValueAsString(request))
                 )
                 .andExpect(status().isNotFound());
+        verify(transferMoneyUseCase).execute(sourceWalletId, destinationWalletId, amount);
+    }
+
+    @Test
+    void shouldReturnConflictWhenBalanceIsInsufficient() throws Exception {
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+
+        when(transferMoneyUseCase.execute(
+                eq(sourceWalletId),
+                eq(destinationWalletId),
+                any(Money.class)))
+                .thenThrow(new InsufficientBalanceException("Insufficient balance"));
+
+        CreateTransferRequest request =
+                new CreateTransferRequest(sourceWalletId, destinationWalletId, amount.amount(),
+                        amount.currency());
+        mockMvc.perform(
+                        post("/api/transfers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Insufficient balance"))
+                .andExpect(jsonPath("$.path").value("/api/transfers"));
+        verify(transferMoneyUseCase).execute(sourceWalletId, destinationWalletId, amount);
+    }
+
+    @Test
+    void shouldReturnConflictWhenWalletIsNotActive() throws Exception {
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+
+        when(transferMoneyUseCase.execute(
+                eq(sourceWalletId),
+                eq(destinationWalletId),
+                any(Money.class)))
+                .thenThrow(new WalletNotActiveException("Source wallet is not active"));
+
+        CreateTransferRequest request =
+                new CreateTransferRequest(sourceWalletId, destinationWalletId, amount.amount(),
+                        amount.currency());
+        mockMvc.perform(
+                        post("/api/transfers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Source wallet is not active"))
+                .andExpect(jsonPath("$.path").value("/api/transfers"));
+        verify(transferMoneyUseCase).execute(sourceWalletId, destinationWalletId, amount);
+    }
+
+    @Test
+    void shouldReturnUnprocessableContentWhenCurrenciesMismatch() throws Exception {
+        UUID sourceWalletId = UUID.randomUUID();
+        UUID destinationWalletId = UUID.randomUUID();
+        Money amount = new Money(new BigDecimal("100.00"), Currency.BOB);
+
+        when(transferMoneyUseCase.execute(
+                eq(sourceWalletId),
+                eq(destinationWalletId),
+                any(Money.class)))
+                .thenThrow(new CurrencyMismatchException("Source and destination wallets have different currencies"));
+
+        CreateTransferRequest request =
+                new CreateTransferRequest(sourceWalletId, destinationWalletId, amount.amount(),
+                        amount.currency());
+        mockMvc.perform(
+                        post("/api/transfers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.error").value("Unprocessable Content"))
+                .andExpect(jsonPath("$.message").value("Source and destination wallets have different currencies"))
+                .andExpect(jsonPath("$.path").value("/api/transfers"));
         verify(transferMoneyUseCase).execute(sourceWalletId, destinationWalletId, amount);
     }
 }
